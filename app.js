@@ -570,7 +570,21 @@ function drawQR(b, root = document) {
 }
 const closeModal = () => $("#modal").classList.add("hidden");
 $("#mClose").onclick = closeModal;
-$("#mPrint").onclick = () => window.print();
+$("#mPrint").onclick = async () => {
+  const b = currentBill;
+  if (!b) return;
+  document.getElementById("printArea")?.remove();
+  const pa = document.createElement("div");
+  pa.id = "printArea";
+  pa.innerHTML = invoiceHTML(b);
+  document.body.appendChild(pa);
+  drawQR(b, pa);
+  await new Promise((r) => setTimeout(r, 400));
+  const done = () => { pa.remove(); window.removeEventListener("afterprint", done); };
+  window.addEventListener("afterprint", done);
+  window.print();
+  setTimeout(() => { if (pa.isConnected && !document.hasFocus()) return; }, 0);
+};
 
 const loadScript = (src) => new Promise((res, rej) => {
   const s = document.createElement("script");
@@ -593,20 +607,25 @@ $("#mPDF").onclick = async () => {
       await loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js");
     }
     wrap = document.createElement("div");
-    wrap.style.cssText = "position:fixed;left:-10000px;top:0;width:720px;background:#fff;padding:16px";
+    wrap.style.cssText = "position:fixed;left:0;top:0;z-index:-1;width:720px;box-sizing:border-box;background:#fff;padding:16px";
     wrap.innerHTML = invoiceHTML(b);
     document.body.appendChild(wrap);
     drawQR(b, wrap);
-    await new Promise((r) => setTimeout(r, 400));
+    await new Promise((r) => setTimeout(r, 600));
     const cust = b.customer?.name ? "-" + b.customer.name.replace(/[^\w\u0900-\u097F]+/g, "_") : "";
     const name = `Bill-${b.no}${cust}.pdf`;
     const blob = await html2pdf().set({
       margin: 8,
       filename: name,
       image: { type: "jpeg", quality: 0.98 },
-      html2canvas: { scale: 2, backgroundColor: "#ffffff" },
+      html2canvas: {
+        scale: 2, backgroundColor: "#ffffff", useCORS: true,
+        scrollX: 0, scrollY: 0, x: 0, y: 0,
+        windowWidth: 720, width: 720, height: wrap.scrollHeight, windowHeight: wrap.scrollHeight
+      },
+      pagebreak: { mode: ["css", "legacy"], avoid: ["tr", ".pay", ".foot", ".tt"] },
       jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
-    }).from(wrap.querySelector(".inv")).outputPdf("blob");
+    }).from(wrap).outputPdf("blob");
     const file = new File([blob], name, { type: "application/pdf" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({ files: [file], title: name });

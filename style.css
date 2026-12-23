@@ -153,12 +153,17 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--brand2);
   .row .x{top:50%;transform:translateY(-50%)}
 }
 
+#printArea{display:none}
+@page{size:A4;margin:10mm}
 @media print{
-  body{background:#fff}
-  #authScreen,#app,.no-print,#toast,.sugg{display:none!important}
-  .modal{position:static!important;background:#fff!important;padding:0!important;overflow:visible!important;backdrop-filter:none!important}
-  .sheet{box-shadow:none!important;max-width:none!important;padding:0!important;border-radius:0!important}
-  .inv{font-size:13px}
+  html,body{background:#fff!important;height:auto!important;overflow:visible!important}
+  body > *:not(#printArea){display:none!important}
+  #printArea{display:block!important;width:100%;padding:0;margin:0;background:#fff}
+  #printArea .inv{font-size:13px;width:100%}
+  #printArea table{width:100%}
+  #printArea .tt{width:62%}
+  #printArea tr,#printArea .pay,#printArea .foot,#printArea .tt,#printArea .meta{page-break-inside:avoid;break-inside:avoid}
+  #printArea thead{display:table-header-group}
 }
 
 /* GST on/off */
