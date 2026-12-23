@@ -52,10 +52,20 @@
           <label>Bike No.<input id="bikeNo" placeholder="UP32 AB 1234" autocapitalize="characters"></label>
         </div>
         <label>Bike Model<input id="bikeModel" placeholder="Splendor, Pulsar..."></label>
+        <div class="gst-bar">
+          <label class="switch" title="GST on/off"><input type="checkbox" id="gstOn" checked><span class="slider"></span><span class="sw-text">GST bill</span></label>
+          <span class="muted">Band karne par bill me koi GST nahi lagega</span>
+        </div>
       </div>
 
       <div class="card">
-        <div class="sec-head"><h2>Parts</h2><button id="addPart" class="btn small">+ Part</button></div>
+        <div class="sec-head"><h2>Parts</h2>
+          <div class="sec-tools">
+            <label class="switch" title="PC mode: Enter dabate hi naya part"><input type="checkbox" id="pcMode"><span class="slider"></span><span class="sw-text">PC mode</span></label>
+            <button id="addPart" class="btn small">+ Part</button>
+          </div>
+        </div>
+        <div id="pcHint" class="hint hidden">⌨️ Part ka naam likho, <b>Enter</b> dabao = naya part. Khali part pe <b>Enter</b> = parts band. <b>↑</b> <b>↓</b> se suggestion chuno, <b>Esc</b> se band karo.</div>
         <div id="partRows"></div>
         <div class="sec-head"><h2>Labour / Work charge</h2><button id="addLabour" class="btn small">+ Labour</button></div>
         <div id="labourRows"></div>
@@ -116,6 +126,7 @@
           <label>Phone<input id="setPhone" type="tel" inputmode="numeric"></label>
           <label>GSTIN (agar hai)<input id="setGstin" autocapitalize="characters"></label>
         </div>
+        <label>UPI ID (bill pe QR ke liye)<input id="setUpi" placeholder="naam@okaxis ya 9876543210@paytm" autocapitalize="none" autocomplete="off"></label>
         <div class="two">
           <label>Parts ka default GST %<select id="setDefGst"></select></label>
           <label>Labour ka default GST %<select id="setLabGst"></select></label>
@@ -131,10 +142,10 @@
   </main>
 
   <nav class="bottom">
-    <button data-tab="new" class="active"><span>➕</span>Naya Bill</button>
-    <button data-tab="bills"><span>🧾</span>Bills</button>
-    <button data-tab="parts"><span>🔧</span>Parts</button>
-    <button data-tab="settings"><span>⚙️</span>Settings</button>
+    <button data-tab="new" class="active"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Naya Bill</button>
+    <button data-tab="bills"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Bills</button>
+    <button data-tab="parts"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>Parts</button>
+    <button data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Settings</button>
   </nav>
 </div>
 
@@ -142,7 +153,8 @@
 <div id="modal" class="modal hidden">
   <div class="sheet">
     <div class="toolbar no-print">
-      <button id="mPrint" class="btn primary small">🖨️ Print / PDF</button>
+      <button id="mPrint" class="btn small">🖨️ Print</button>
+      <button id="mPDF" class="btn primary small">📄 PDF</button>
       <button id="mWA" class="btn small">WhatsApp</button>
       <button id="mEdit" class="btn small">Edit</button>
       <button id="mDel" class="btn danger small">Delete</button>
@@ -153,8 +165,9 @@
 </div>
 
 <div id="toast" class="toast"></div>
-<datalist id="partsList"></datalist>
+<div id="sugg" class="sugg hidden"></div>
 
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

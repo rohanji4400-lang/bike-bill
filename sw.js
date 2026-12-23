@@ -1,4 +1,4 @@
-const CACHE = "bikebill-v1";
+const CACHE = "bikebill-v5";
 const ASSETS = ["./", "index.html", "style.css", "app.js", "utils.js", "firebase-config.js", "manifest.json", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (e) => {
@@ -18,12 +18,12 @@ self.addEventListener("fetch", (e) => {
   const r = e.request;
   if (r.method !== "GET") return;
   const u = new URL(r.url);
-  if (u.origin !== location.origin && u.hostname !== "www.gstatic.com") return;
+  if (u.origin !== location.origin && u.hostname !== "www.gstatic.com" && u.hostname !== "cdnjs.cloudflare.com") return;
   e.respondWith(
     caches.match(r).then((hit) => {
       const net = fetch(r)
         .then((res) => {
-          if (res.ok) {
+          if (res.ok || res.type === "opaque") {
             const cp = res.clone();
             caches.open(CACHE).then((c) => c.put(r, cp));
           }
