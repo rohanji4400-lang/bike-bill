@@ -1,4 +1,4 @@
-const CACHE = "bikebill-v9";
+const CACHE = "bikebill-v10";
 const ASSETS = ["./", "index.html", "style.css", "app.js", "utils.js", "firebase-config.js", "manifest.json", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (e) => {
