@@ -131,6 +131,11 @@
           <label>Parts ka default GST %<select id="setDefGst"></select></label>
           <label>Labour ka default GST %<select id="setLabGst"></select></label>
         </div>
+        <div class="two">
+          <label>Labour ka naam<input id="setLabName" placeholder="Labour / Service charge"></label>
+          <label>Labour ka amount ₹ (rate)<input id="setLabAmt" type="number" inputmode="decimal" min="0" placeholder="Jaise 200"></label>
+        </div>
+        <div class="muted" style="margin:-4px 0 12px">Amount daaloge to har naye bill me labour apne aap judega. Khali ya 0 rakho to nahi judega.</div>
         <label>Bill ke neeche likhna hai<textarea id="setNote" rows="2" placeholder="Dhanyavaad! Dobara padhariye."></textarea></label>
         <button id="btnSaveSettings" class="btn primary">Save</button>
       </div>

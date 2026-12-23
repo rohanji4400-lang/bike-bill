@@ -142,6 +142,8 @@ function onSettings() {
     $("#setGstin").value = settings.gstin || "";
     $("#setUpi").value = settings.upi || "";
     $("#setNote").value = settings.note || "";
+    $("#setLabName").value = settings.labName || "";
+    $("#setLabAmt").value = settings.labAmt || "";
     $("#setDefGst").innerHTML = gstOpts(settings.defGst ?? 18);
     $("#setLabGst").innerHTML = gstOpts(settings.labGst ?? 18);
     if (!settings.shopName) {
@@ -165,7 +167,9 @@ $("#btnSaveSettings").onclick = () => {
     upi: $("#setUpi").value.trim().replace(/\s+/g, ""),
     note: $("#setNote").value.trim(),
     defGst: +$("#setDefGst").value,
-    labGst: +$("#setLabGst").value
+    labGst: +$("#setLabGst").value,
+    labName: $("#setLabName").value.trim(),
+    labAmt: +$("#setLabAmt").value || 0
   };
   if (!data.shopName) return toast("Dukan ka naam daalo");
   setDoc(doc(db, "users", user.uid, "settings", "shop"), data, { merge: true }).catch((e) => toast(e.message));
@@ -184,13 +188,14 @@ document.querySelectorAll(".bottom button").forEach((b) => (b.onclick = () => sh
 
 /* ---------- New bill form ---------- */
 const blankPart = () => ({ kind: "part", name: "", qty: 1, rate: "", gst: settings.defGst ?? 18 });
-const blankLabour = () => ({ kind: "labour", name: "Labour / Service charge", qty: 1, rate: "", gst: settings.labGst ?? 18 });
+const blankLabour = () => ({ kind: "labour", name: settings.labName || "Labour / Service charge", qty: 1, rate: settings.labAmt > 0 ? settings.labAmt : "", gst: settings.labGst ?? 18 });
 
 function resetForm() {
   editingId = null;
   gstOn = gstPref;
   applyGst();
   items = [blankPart()];
+  if (+settings.labAmt > 0) items.push(blankLabour());
   billNo = (settings.lastBillNo || 0) + 1;
   $("#billNoLabel").textContent = billNo;
   $("#billDate").value = today();
@@ -555,6 +560,7 @@ function invoiceHTML(b) {
 
 function openBill(b) {
   currentBill = b;
+  if (typeof resetPdfBtn === "function") resetPdfBtn();
   $("#invoice").innerHTML = invoiceHTML(b);
   drawQR(b);
   $("#modal").classList.remove("hidden");
@@ -568,7 +574,7 @@ function drawQR(b, root = document) {
   const link = `upi://pay?pa=${upi}&pn=${encodeURIComponent(s.name || "")}&am=${(+b.totals.grand).toFixed(2)}&cu=INR&tn=${encodeURIComponent("Bill " + b.no)}`;
   new QRCode(box, { text: link, width: 120, height: 120, correctLevel: QRCode.CorrectLevel.M });
 }
-const closeModal = () => $("#modal").classList.add("hidden");
+const closeModal = () => { $("#modal").classList.add("hidden"); resetPdfBtn(); };
 $("#mClose").onclick = closeModal;
 $("#mPrint").onclick = async () => {
   const b = currentBill;
@@ -595,10 +601,36 @@ const loadScript = (src) => new Promise((res, rej) => {
 });
 
 // PDF banao aur share karo (phone me share sheet: WhatsApp, Drive, Gmail...). Share na chale to download.
+let pdfReady = null; // { file, blob, name, billId }
+const resetPdfBtn = () => { pdfReady = null; const x = $("#mPDF"); x.disabled = false; x.textContent = "📄 PDF"; };
+const downloadBlob = (blob, name) => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+};
+
 $("#mPDF").onclick = async () => {
   const b = currentBill;
   if (!b) return;
   const btn = $("#mPDF");
+  // Step 2: PDF tayyar hai, ab seedha click par share (iPhone ko yahi chahiye)
+  if (pdfReady) {
+    const r = pdfReady;
+    try {
+      await navigator.share({ files: [r.file], title: r.name });
+      resetPdfBtn();
+    } catch (e) {
+      if (e.name === "AbortError") return;
+      downloadBlob(r.blob, r.name);
+      toast("Share nahi chala, PDF download ho gayi");
+      resetPdfBtn();
+    }
+    return;
+  }
   btn.disabled = true;
   btn.textContent = "PDF ban raha hai...";
   let wrap;
@@ -628,23 +660,19 @@ $("#mPDF").onclick = async () => {
     }).from(wrap).outputPdf("blob");
     const file = new File([blob], name, { type: "application/pdf" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: name });
-    } else {
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = name;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-      toast("PDF download ho gaya");
+      pdfReady = { file, blob, name };
+      btn.disabled = false;
+      btn.textContent = "📤 PDF Share karo";
+      toast("PDF tayyar hai. Ab Share dabao");
+      return;
     }
+    downloadBlob(blob, name);
+    toast("PDF download ho gaya");
   } catch (e) {
-    if (e.name !== "AbortError") toast("PDF nahi bana: " + (e.message === "load" ? "internet check karo" : e.message));
+    toast("PDF nahi bana: " + (e.message === "load" ? "internet check karo" : e.message));
   } finally {
     if (wrap) wrap.remove();
-    btn.disabled = false;
-    btn.textContent = "📄 PDF";
+    if (!pdfReady) { btn.disabled = false; btn.textContent = "📄 PDF"; }
   }
 };
 $("#mWA").onclick = () => {
